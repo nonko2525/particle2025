@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>マウス軌跡パーティクル</title>
+    <style>
+        /* ページ全体のスタイル */
+        body {
+            margin: 0;
+            overflow: hidden; /* スクロールバーを非表示 */
+            background-color: #000000; /* 背景を黒に設定 */
+            cursor: none; /* マウスカーソルを非表示 */
+        }
+        /* キャンバス全体を画面いっぱいに */
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="particleCanvas"></canvas>
+
+    <script>
+        // DOM要素の取得
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // キャンバスのサイズ設定
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+
+        // ウィンドウサイズ変更時にキャンバスサイズを調整
+        window.addEventListener('resize', () => {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        });
+
+        // --- パーティクルクラスの定義 ---
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                // パーティクルが移動する方向と速度をランダムに決定
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = (Math.random() - 0.5) * 2;
+                this.size = Math.random() * 3 + 1; // サイズ (1px から 4px の間)
+                this.opacity = 1; // 透明度
+                this.life = 100; // 寿命（フレーム数）
+                this.color = `hsl(${Math.random() * 360}, 70%, 50%)`; // ランダムな色
+            }
+
+            // パーティクルを更新
+            update() {
+                // 速度に応じて位置を更新
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // 寿命に応じて透明度とサイズを減少させる
+                this.life--;
+                this.opacity = this.life / 100;
+                this.size *= 0.98; // 徐々に小さく
+
+                // 速度を少しずつ減速させる（軌跡が滑らかになるように）
+                this.vx *= 0.96;
+                this.vy *= 0.96;
+            }
+
+            // パーティクルを描画
+            draw() {
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1; // グローバル設定をリセット
+            }
+        }
+
+        // パーティクルを管理する配列
+        const particles = [];
+        let mouseX = width / 2;
+        let mouseY = height / 2;
+
+        // マウス移動イベントリスナー
+        canvas.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+
+            // マウスの位置から新しいパーティクルを生成
+            for (let i = 0; i < 5; i++) { // 1回のマウス移動で5個の粒子を生成
+                particles.push(new Particle(mouseX, mouseY));
+            }
+        });
+
+        // --- メインアニメーションループ ---
+        function animate() {
+            // 前のフレームの軌跡を残しつつ、徐々に薄くする効果
+            // 黒の半透明で描画することで、光の残像のような効果を生む
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)'; 
+            ctx.fillRect(0, 0, width, height);
+
+            // 全てのパーティクルを更新・描画
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.update();
+                p.draw();
+
+                // 寿命が尽きたパーティクルを配列から削除
+                if (p.life <= 0 || p.size < 0.1) {
+                    particles.splice(i, 1);
+                    i--; // 削除したためインデックスを調整
+                }
+            }
+
+            // 次のフレームを要求
+            requestAnimationFrame(animate);
+        }
+
+        // アニメーション開始
+        animate();
+
+    </script>
+</body>
+</html>
